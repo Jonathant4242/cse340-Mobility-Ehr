@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { homePage, aboutPage, accountSetupPage } from './index.js';
+import { homePage, aboutPage, accountSetupPage, adminIntakePage } from './index.js';
 import { resourceListPage, resourceDetailPage } from './resources/resources.js';
 
 const router = Router();
@@ -16,4 +16,7 @@ router.get('/resources/:slug', resourceDetailPage);
 
 router.get('/account-setup', accountSetupPage);
 
+router.get('/admin/intake', adminIntakePage);
+
 export default router;
+
