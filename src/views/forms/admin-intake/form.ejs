@@ -1,0 +1,65 @@
+<%#
+  Database plan for admin intake
+
+  1. Find or create the patient and use patient_id to link the intake
+     to the correct patient account.
+  2. Save the required visit type and the reason for visit, if provided.
+  3. Create an episode or verify that the selected open episode belongs
+     to this patient before linking the intake to it.
+  4. Store the evaluating therapist on the episode. A new episode can
+     remain unassigned and appear in the admin's Unassigned queue.
+%>
+
+<%- include('../../partials/header') %>
+
+<main>
+  <h1><%= title %></h1>
+
+  <form method="post" class="intake-form">
+    <fieldset>
+      <legend>Find or create patient</legend>
+
+      <label for="patient-search">Search by patient name or email</label>
+      <input type="search" id="patient-search" name="patientSearch">
+
+      <button type="button" disabled>Create patient</button>
+    </fieldset>
+
+        <div>
+      <label for="visit-type">Visit type (required)</label>
+      <select id="visit-type" name="visitType" required>
+        <option value="">Choose a visit type</option>
+        <option value="evaluation">Evaluation</option>
+        <option value="follow-up">Follow-up</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="reason-for-visit">Reason for visit (optional)</label>
+      <textarea id="reason-for-visit" name="reasonForVisit" rows="3"></textarea>
+    </div>
+
+
+
+    <div>
+      <label for="episode-action">New or existing episode?</label>
+      <select id="episode-action" name="episodeAction">
+        <option value="new">Start a new episode</option>
+        <option value="existing" disabled>
+          Use an existing episode (select a patient first)
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <label for="evaluating-therapist">Evaluating therapist (optional)</label>
+      <select id="evaluating-therapist" name="evaluatingTherapistId" disabled>
+        <option value="">Unassigned — assign later</option>
+      </select>
+    </div>
+
+    <button type="submit" disabled>Save intake request</button>
+  </form>
+</main>
+
+<%- include('../../partials/footer') %>

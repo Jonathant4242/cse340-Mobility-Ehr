@@ -14,3 +14,10 @@ export const accountSetupPage = (req, res) => {
     title: 'Set up your patient account',
   });
 };
+
+// Admin intake page handler
+export const adminIntakePage = (req, res) => {
+  res.render('forms/admin-intake/form', {
+    title: 'New intake request',
+  });
+};
