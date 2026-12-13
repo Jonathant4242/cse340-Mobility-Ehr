@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import db from '../db.js';
 
@@ -9,7 +9,18 @@ const hashCode = (code) => createHash('sha256').update(code).digest('hex');
 
 export class PasswordValidationError extends Error {}
 
-// The clinic assigns roles before setup.
+// Store only the hash so the setup code stays out of the database.
+export const issueInvitation = async (accountId) => {
+  const code = randomBytes(24).toString('base64url');
+  const { rows } = await db.query(
+    `UPDATE accounts SET setup_code_hash = $2, setup_expires_at = NOW() + INTERVAL '24 hours'
+     WHERE account_id = $1 AND is_active AND password_hash IS NULL
+     RETURNING email`,
+    [accountId, hashCode(code)]
+  );
+  return rows.length ? { email: rows[0].email, code } : null;
+};
+
 export const findInvitation = async (code) => {
   if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(code)) {
     return null;
@@ -24,7 +35,7 @@ export const findInvitation = async (code) => {
   return result.rows[0] ?? null;
 };
 
-// Password checks and hashing adapted from the CSE 340 registration form.
+// Password validation and hashing adapted from CSE 340, User Registration.
 // https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/controllers/forms/registration.js
 const validatePassword = (password) => {
   if (

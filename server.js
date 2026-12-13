@@ -2,8 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import session from 'express-session';
-import connectPgSimple from 'connect-pg-simple';
-import db from './src/models/db.js';
+import { ClinicSessionStore } from './src/models/accounts/session-store.js';
 import routes from './src/controllers/routes.js';
 import { loadAccount } from './src/middleware/auth.js';
 import { logRequest, notFound, errorHandler } from './src/middleware/global.js';
@@ -34,11 +33,10 @@ if (app.get('env') === 'development') {
   app.use(logRequest);
 }
 
-// PostgreSQL session setup adapted from the CSE 340 practice project.
+// Session setup adapted from CSE 340, Building a Login System with Session Management.
 // https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/server.js
-const PgStore = connectPgSimple(session);
 app.use(session({
-  store: new PgStore({ pool: db, createTableIfMissing: true }),
+  store: new ClinicSessionStore(),
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,

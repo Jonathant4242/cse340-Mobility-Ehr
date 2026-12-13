@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+
+<main class="account dashboard">
+  <%- include('heading') %>
+
+  <div class="request-board">
+    <!--
+      Guide fields adapted from CSE 340, Building Your First Form: Contact Us.
+      https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/forms/contact/form.ejs
+    -->
+    <section class="new-request">
+      <h2><%= editing ? 'Edit guide' : 'New guide' %></h2>
+      <form method="post" action="<%= editing ? '/admin/resources/' + form.slug + '/edit' : '/admin/resources' %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label>Title
+          <input name="title" maxlength="200" value="<%= form.title %>" required>
+        </label>
+        <% if (editing) { %>
+          <input type="hidden" name="guideVersion" value="<%= form.guide_version %>">
+          <a href="/resources/<%= form.slug %>">/resources/<%= form.slug %></a>
+        <% } else { %>
+          <label>Link ending
+            <input name="slug" value="<%= form.slug %>" maxlength="250" placeholder="first-visit"
+              pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slug-help" required>
+          </label>
+          <span id="slug-help">Use lowercase letters, numbers and hyphens. The link stays the same after publication.</span>
+        <% } %>
+        <label>Guide text
+          <textarea name="description" rows="7" required><%= form.description %></textarea>
+        </label>
+        <button type="submit"><%= editing ? 'Save changes' : 'Publish guide' %></button>
+        <% if (editing) { %>
+          <a href="/admin/resources">Cancel editing</a>
+        <% } %>
+      </form>
+    </section>
+    <section>
+      <h2>Published guides (<%= guides.length %>)</h2>
+      <p>Anyone can read these guides. Leave patient information out.</p>
+      <% guides.forEach(guide => { %>
+        <article class="request">
+          <h3><a href="/resources/<%= guide.slug %>"><%= guide.title %></a></h3>
+          <p class="request-meta">/resources/<%= guide.slug %></p>
+          <a href="/admin/resources/<%= guide.slug %>/edit">Edit guide</a>
+          <details>
+            <summary>Delete guide</summary>
+            <form method="post" action="/admin/resources/<%= guide.slug %>/delete">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="guideVersion" value="<%= guide.guide_version %>">
+              <label>
+                <input type="checkbox" name="confirm" value="yes" required>
+                Permanently remove “<%= guide.title %>” and its public link.
+              </label>
+              <button class="secondary" type="submit">Confirm deletion</button>
+            </form>
+          </details>
+        </article>
+      <% }); %>
+    </section>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

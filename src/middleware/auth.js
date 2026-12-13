@@ -17,7 +17,7 @@ export const verifyForm = (req, res, next) => {
   formToken(req, res, next);
 };
 
-// Session cleanup adapted from the CSE 340 logout controller.
+// Logout adapted from CSE 340, Building a Login System with Session Management.
 // https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/controllers/forms/login.js
 export const endSession = (req, res, next, destination) => {
   res.clearCookie('connect.sid');
@@ -27,7 +27,7 @@ export const endSession = (req, res, next, destination) => {
   });
 };
 
-// Adapted from CSE 340's use of res.locals for signed-in navigation.
+// Signed-in view data adapted from CSE 340, Building a Login System with Session Management.
 // https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/middleware/global.js
 export const loadAccount = async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
@@ -48,15 +48,15 @@ export const requireGuest = (req, res, next) => {
   next();
 };
 
-// CSE 340, Building a Login System with Session Management.
+// Login check adapted from CSE 340, Building a Login System with Session Management.
 // https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/middleware/auth.js
 export const requireLogin = (req, res, next) => {
   if (!res.locals.user) return res.redirect('/login');
   next();
 };
 
-// CSE 340, Account Management and Role-Based Access Control.
-// Hiding the link alone won't protect the intake form.
+// CSE 340 concept — Account Management and Role-Based Access Control.
+// Mobility EHR adds this role check because anyone can enter an admin URL.
 export const requireAdmin = (req, res, next) => {
   if (res.locals.user?.role !== 'admin') {
     return next(httpError(403, 'Admin access required'));

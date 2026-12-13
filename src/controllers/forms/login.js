@@ -30,6 +30,8 @@ export const processLogin = async (req, res, next) => {
     if (error) return next(error);
 
     req.session.accountId = account.account_id;
+    // Only the first save after login can create a signed-in session.
+    req.session.newLogin = true;
     req.session.save(saveError => {
       if (saveError) return next(saveError);
       res.redirect(303, '/dashboard');

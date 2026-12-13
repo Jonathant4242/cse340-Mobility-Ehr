@@ -13,7 +13,9 @@
     <% } %>
   </h2>
 
-  <% if (!isPatient && !people.patients.length) { %>
+  <% if (!isPatient && !staffReady) { %>
+    <p>Ask the clinic admin to check your staff profile before submitting a request.</p>
+  <% } else if (!isPatient && !people.patients.length) { %>
     <p>No active patients are available.</p>
   <% } else { %>
     <form method="post" action="/communication">

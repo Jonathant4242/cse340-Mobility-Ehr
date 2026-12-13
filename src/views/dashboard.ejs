@@ -13,13 +13,30 @@
     <div>
       <% if (isAdmin) { %>
         <p>Clinic Admin</p>
-        <a href="/admin/intake">View the intake form</a>
+        <a href="/admin/intake">Preview intake form</a>
       <% } else { %>
         <p><%= isTherapist ? 'Therapist' : 'Patient' %></p>
         <a href="/resources">Browse patient resources</a>
       <% } %>
     </div>
   </header>
+
+  <% if (isAdmin) { %>
+    <section class="clinic-summary" aria-label="Clinic overview">
+      <dl>
+        <div><dt>Active patients</dt><dd><%= counts.patients %></dd></div>
+        <div><dt>Active therapists</dt><dd><%= counts.therapists %></dd></div>
+        <div><dt>Open requests</dt><dd><%= openRequests.length %></dd></div>
+        <div><dt>Awaiting assignment</dt><dd><%= counts.unassigned %></dd></div>
+      </dl>
+      <nav aria-label="Clinic management">
+        <ul>
+          <li><a href="/admin/accounts">Manage accounts</a></li>
+          <li><a href="/admin/resources">Manage patient guides</a></li>
+        </ul>
+      </nav>
+    </section>
+  <% } %>
 
   <% if (requestNotice) { %>
     <p role="status"><%= requestNotice %></p>
