@@ -38,6 +38,18 @@
     </div>
     <button type="submit">Log in</button>
   </form>
+  <% if (demoAccounts.length) { %>
+    <section class="demo-logins" aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Demo logins</h2>
+      <p>These accounts are public. Use fictional data only.</p>
+      <dl>
+        <% demoAccounts.forEach(account => { %>
+          <dt><strong><%= account.role %></strong> · <code><%= account.email %></code></dt>
+          <dd>Password <code><%= account.password %></code></dd>
+        <% }); %>
+      </dl>
+    </section>
+  <% } %>
   <p>Have a clinic invitation? <a href="/account-setup">Set up your account</a></p>
 </main>
 

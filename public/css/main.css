@@ -104,6 +104,36 @@ main {
   color: #9b2424;
 }
 
+.demo-logins {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 8px;
+  background: #f0f5f2;
+}
+
+.demo-logins h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #174832;
+}
+
+.demo-logins p,
+.demo-logins dl,
+.demo-logins dd {
+  margin: 0;
+}
+
+.demo-logins dt {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #c6dacf;
+}
+
+.demo-logins code {
+  font-size: 0.95rem;
+  user-select: all;
+}
+
 #password-help {
   margin: 0.4rem 0 0;
   font-size: 0.9rem;
