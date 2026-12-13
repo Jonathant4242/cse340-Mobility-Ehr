@@ -1,19 +1,55 @@
 <%- include('partials/header') %>
 
 <!--
-  Signed-in account details adapted from the CSE 340 dashboard.
+  Account details adapted from CSE 340, Building a Login System with Session Management.
   https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/dashboard.ejs
 -->
-<main class="account">
-  <h1>Welcome, <%= user.first_name %></h1>
-  <p>You’re signed in as <strong><%= user.email %></strong>.</p>
-  <% if (user.role === 'admin') { %>
-    <p>Clinic Admin</p>
-    <a href="/admin/intake">View the intake form</a>
-  <% } else { %>
-    <p><%= user.role === 'therapist' ? 'Therapist' : 'Patient' %></p>
-    <a href="/resources">Browse patient resources</a>
+<main class="account dashboard">
+  <header class="account-heading">
+    <div>
+      <h1>Welcome, <%= user.first_name %></h1>
+      <p>You’re signed in as <strong><%= user.email %></strong>.</p>
+    </div>
+    <div>
+      <% if (isAdmin) { %>
+        <p>Clinic Admin</p>
+        <a href="/admin/intake">View the intake form</a>
+      <% } else { %>
+        <p><%= isTherapist ? 'Therapist' : 'Patient' %></p>
+        <a href="/resources">Browse patient resources</a>
+      <% } %>
+    </div>
+  </header>
+
+  <% if (requestNotice) { %>
+    <p role="status"><%= requestNotice %></p>
   <% } %>
+
+  <div class="request-board">
+    <%- include('communication/form') %>
+
+    <!--
+      Request list adapted from CSE 340, Building Your First Form: Contact Us.
+      https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/forms/contact/responses.ejs
+    -->
+    <section aria-labelledby="requests-heading">
+      <h2 id="requests-heading"><%= isAdmin ? 'Clinic requests' : 'My requests' %></h2>
+      <% if (!openRequests.length) { %>
+        <p>No open requests.</p>
+      <% } %>
+      <% openRequests.forEach(request => { %>
+        <%- include('communication/request', { request }) %>
+      <% }); %>
+      <% if (completedRequests.length) { %>
+        <details>
+          <summary>Completed requests (<%= completedRequests.length %>)</summary>
+          <% completedRequests.forEach(request => { %>
+            <%- include('communication/request', { request }) %>
+          <% }); %>
+        </details>
+      <% } %>
+    </section>
+  </div>
 </main>
 
 <%- include('partials/footer') %>

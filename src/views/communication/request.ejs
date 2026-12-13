@@ -1,0 +1,101 @@
+<%
+  const action = '/communication/' + request.request_id;
+  const patientWroteMessage = isPatient && request.submitted_by === user.account_id;
+  const assignedTherapist = isTherapist && request.assigned_to === user.account_id;
+  const canChange = request.status !== 'Completed' && !request.response;
+  const canRespond = canChange && request.status === 'Assigned' && (isAdmin || assignedTherapist);
+%>
+<article class="request">
+  <header>
+    <h3><%= request.request_type %> #<%= request.request_id %></h3>
+    <span class="request-status"><%= request.status %></span>
+    <% if (isAdmin && request.is_flagged) { %>
+      <strong class="flagged">Flagged</strong>
+    <% } %>
+  </header>
+
+  <% if (!isPatient) { %>
+    <p><strong><%= request.patient_name %></strong> (#<%= request.patient_id %>)</p>
+  <% } %>
+  <p class="request-meta">Submitted by <%= request.submitted_by_name %> on <%= request.created_at %></p>
+  <p class="request-text"><%= request.message || 'Message removed' %></p>
+  <% if (request.preferred_name) { %>
+    <p>Preferred therapist <strong><%= request.preferred_name %></strong></p>
+  <% } %>
+  <p><%= request.assigned_name ? 'Assigned to ' + request.assigned_name : 'Waiting for assignment' %></p>
+
+  <% if (request.response) { %>
+    <div class="staff-reply">
+      <strong>Response from <%= request.responded_by_name %></strong>
+      <p class="request-text"><%= request.response %></p>
+    </div>
+  <% } %>
+
+  <% if (canChange && patientWroteMessage) { %>
+    <details>
+      <summary><%= request.message ? 'Edit or remove message' : 'Add a message' %></summary>
+      <form method="post" action="<%= action %>/edit">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label>Message
+          <textarea name="message" rows="3" required><%= request.message || '' %></textarea>
+        </label>
+        <div class="request-actions">
+          <button type="submit">Save message</button>
+          <% if (request.message) { %>
+            <button class="secondary" type="submit" formaction="<%= action %>/remove" formnovalidate>Remove message</button>
+          <% } %>
+        </div>
+      </form>
+    </details>
+  <% } %>
+
+  <% if (isAdmin && canChange) { %>
+    <form method="post" action="<%= action %>/assign" class="assignment">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Assign to
+        <select name="assignedTo" required>
+          <option value="">Choose a staff member</option>
+          <% people.staff.forEach(person => { %>
+            <% if (person.account_id !== request.assigned_to) { %>
+              <option value="<%= person.account_id %>"><%= person.name %> (<%= person.role %>)</option>
+            <% } %>
+          <% }); %>
+        </select>
+      </label>
+      <button type="submit"><%= request.assigned_to ? 'Reassign' : 'Assign' %></button>
+    </form>
+  <% } %>
+
+  <% if (canRespond) { %>
+    <details>
+      <summary>Respond to request</summary>
+      <form method="post" action="<%= action %>/respond">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="messageVersion" value="<%= request.message_version %>">
+        <label><%= request.request_type === 'Callback' ? 'Response to patient' : 'Follow-up outcome' %>
+          <textarea name="response" rows="3" required></textarea>
+        </label>
+        <p>Saving this response locks the message and assignment.</p>
+        <button type="submit">Save response</button>
+      </form>
+    </details>
+  <% } %>
+
+  <% if (isAdmin) { %>
+    <div class="request-actions">
+      <% if (request.status === 'Assigned' && request.response) { %>
+        <form method="post" action="<%= action %>/complete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit">Mark completed</button>
+        </form>
+      <% } %>
+      <form method="post" action="<%= action %>/flag">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="secondary" type="submit" name="isFlagged" value="<%= !request.is_flagged %>">
+          <%= request.is_flagged ? 'Remove flag' : 'Flag message' %>
+        </button>
+      </form>
+      <a href="<%= action %>/history">View history</a>
+    </div>
+  <% } %>
+</article>

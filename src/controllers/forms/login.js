@@ -1,7 +1,7 @@
 import { authenticateAccount } from '../../models/accounts/authentication.js';
 import { endSession } from '../../middleware/auth.js';
 
-// Login and dashboard adapted from CSE 340, Building a Login System with Session Management.
+// Login adapted from CSE 340, Building a Login System with Session Management.
 // https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/controllers/forms/login.js
 export const loginPage = (req, res) => {
   const passwordSaved = req.session.passwordSaved;
@@ -39,8 +39,4 @@ export const processLogin = async (req, res, next) => {
 
 export const processLogout = (req, res, next) => {
   endSession(req, res, next, '/');
-};
-
-export const dashboardPage = (req, res) => {
-  res.render('dashboard', { title: 'My account' });
 };

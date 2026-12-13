@@ -70,6 +70,8 @@ main {
 }
 
 .account input,
+.account select,
+.account textarea,
 .account button {
   box-sizing: border-box;
   width: 100%;
@@ -105,4 +107,153 @@ main {
 #password-help {
   margin: 0.4rem 0 0;
   font-size: 0.9rem;
+}
+
+.dashboard {
+  max-width: 66rem;
+  margin-block: 2rem;
+}
+
+.account-heading,
+.request header,
+.request-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.account-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid #c6dacf;
+  padding-bottom: 1.25rem;
+}
+
+.dashboard h1,
+.dashboard h3,
+.account-heading p {
+  margin: 0;
+}
+
+.dashboard h2 {
+  margin: 0 0 1rem;
+  color: #174832;
+  font-size: 1.3rem;
+}
+
+.request-board {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.new-request,
+.request,
+.dashboard [role="status"] {
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.new-request,
+.staff-reply {
+  background: #f0f5f2;
+}
+
+.dashboard [role="status"],
+.request-status {
+  background: #def1e5;
+  color: #174832;
+  font-weight: bold;
+}
+
+.request-status {
+  border-radius: 1rem;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.85rem;
+}
+
+.request {
+  margin-bottom: 1rem;
+  border: 1px solid #c6dacf;
+}
+
+.request p {
+  margin: 0.4rem 0;
+}
+
+.request-meta,
+.request-history time,
+.new-request p {
+  font-size: 0.92rem;
+  color: #486055;
+}
+
+.staff-reply {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid #18593e;
+}
+
+.request-text {
+  white-space: pre-wrap;
+}
+
+.flagged {
+  color: #9b2424;
+}
+
+.dashboard select,
+.dashboard textarea {
+  display: block;
+  margin-top: 0.3rem;
+  background: white;
+  color: #333;
+  font-weight: normal;
+}
+
+.dashboard textarea {
+  resize: vertical;
+}
+
+.request .assignment {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.request .assignment,
+.request-actions,
+.request details,
+.request-history li {
+  margin-top: 1rem;
+}
+
+.dashboard summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #18593e;
+  padding-block: 0.5rem;
+}
+
+.request button {
+  width: auto;
+}
+
+.request .secondary {
+  background: white;
+  border-color: #18593e;
+  color: #18593e;
+}
+
+.request .secondary:hover {
+  background: #e8f3ec;
+}
+
+@media (max-width: 48rem) {
+  .request-board,
+  .request .assignment {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

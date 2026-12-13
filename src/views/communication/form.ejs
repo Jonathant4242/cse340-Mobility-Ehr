@@ -1,0 +1,63 @@
+<!--
+  Message form adapted from CSE 340, Building Your First Form: Contact Us.
+  https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/forms/contact/form.ejs
+-->
+<section class="new-request" aria-labelledby="new-request-heading">
+  <h2 id="new-request-heading">
+    <% if (isPatient) { %>
+      Request a callback
+    <% } else if (isTherapist) { %>
+      Request a follow-up
+    <% } else { %>
+      New request
+    <% } %>
+  </h2>
+
+  <% if (!isPatient && !people.patients.length) { %>
+    <p>No active patients are available.</p>
+  <% } else { %>
+    <form method="post" action="/communication">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% if (!isPatient) { %>
+        <label>Patient
+          <select name="patientId" required>
+            <option value="">Choose a patient</option>
+            <% people.patients.forEach(patient => { %>
+              <option value="<%= patient.account_id %>"><%= patient.name %> (#<%= patient.account_id %>)</option>
+            <% }); %>
+          </select>
+        </label>
+      <% } %>
+
+      <% if (isAdmin) { %>
+        <label>Request type
+          <select name="requestType" required>
+            <option value="Callback">Callback · visible to patient</option>
+            <option value="Follow-up">Follow-up · staff only</option>
+          </select>
+        </label>
+      <% } else { %>
+        <input type="hidden" name="requestType" value="<%= isPatient ? 'Callback' : 'Follow-up' %>">
+      <% } %>
+
+      <label>Preferred therapist (optional)
+        <select name="preferredTherapistId">
+          <option value="">No preference</option>
+          <% people.therapists.forEach(therapist => { %>
+            <option value="<%= therapist.account_id %>"><%= therapist.name %></option>
+          <% }); %>
+        </select>
+      </label>
+
+      <label>Message
+        <textarea name="message" rows="4" required></textarea>
+      </label>
+      <button type="submit">Submit request</button>
+    </form>
+    <% if (isPatient) { %>
+      <p>The front desk will assign your callback. Once staff reply, please start a new request for a different question.</p>
+    <% } else if (isTherapist) { %>
+      <p>Follow-ups go to the front desk and are visible only to staff.</p>
+    <% } %>
+  <% } %>
+</section>
