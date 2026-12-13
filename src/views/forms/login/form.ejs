@@ -1,0 +1,44 @@
+<%- include('../../partials/header') %>
+
+<main class="account">
+  <h1><%= title %></h1>
+  <% if (passwordSaved) { %>
+    <p role="status">Your password is saved. Log in with your invited email address.</p>
+  <% } %>
+  <% if (error) { %>
+    <p role="alert"><%= error %></p>
+  <% } %>
+
+  <!--
+    Email and password fields adapted from the CSE 340 login form.
+    https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/forms/login/form.ejs
+  -->
+  <form method="post" action="/login">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div>
+      <label for="email">Email address</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        value="<%= email %>"
+        autocomplete="username"
+        required
+      >
+    </div>
+    <div>
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        autocomplete="current-password"
+        required
+      >
+    </div>
+    <button type="submit">Log in</button>
+  </form>
+  <p>Have a clinic invitation? <a href="/account-setup">Set up your account</a></p>
+</main>
+
+<%- include('../../partials/footer') %>

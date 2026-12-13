@@ -1,16 +1,11 @@
 import { STATUS_CODES } from 'node:http';
 
-// Messages shown to users; technical error details stay in the terminal.
 const errorPages = {
-  // A form or other request contains invalid data.
   400: { title: 'Invalid request', message: 'Please check your information and try again.' },
-  // A protected route requires the user to log in.
   401: { title: 'Login required', message: 'Please log in to access this page.' },
-  // The logged-in user does not have the required role or permission.
   403: { title: 'Access denied', message: 'You do not have permission to access this page.' },
-  // The requested page or record cannot be found.
   404: { title: 'Page not found', message: 'We couldn’t find the page or record you requested.' },
-  // An unexpected server failure; never show its technical details to the user.
+  429: { title: 'Too many attempts', message: 'Please wait 15 minutes before trying again.' },
   500: { title: 'Something went wrong', message: 'We couldn’t complete your request. Please try again later.' },
 };
 
@@ -19,12 +14,18 @@ export const logRequest = (req, res, next) => {
   next();
 };
 
-// Handle 404 errors for unmatched routes.
-export const notFound = (req, res, next) => {
-  next(Object.assign(new Error('Route not found'), { status: 404 }));
+// Error handling adapted from the CSE 340 practice project.
+// https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/middleware/global.js
+export const httpError = (status, message) => {
+  const error = new Error(message);
+  error.status = status;
+  return error;
 };
 
-// Handle other errors.
+export const notFound = (req, res, next) => {
+  next(httpError(404, 'Route not found'));
+};
+
 export const errorHandler = (error, req, res, next) => {
   if (res.headersSent) {
     return next(error);

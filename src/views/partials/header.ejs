@@ -4,6 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
+  <% if (user) { %>
+    <!--
+      Back and Forward can restore private pages after logout.
+      https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event
+      https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event
+    -->
+    <script>
+      window.addEventListener('pagehide', (event) => {
+        if (event.persisted) {
+          document.documentElement.hidden = true;
+        }
+      });
+
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+          window.location.reload();
+        }
+      });
+    </script>
+  <% } %>
   <link rel="stylesheet" href="/css/main.css">
 </head>
 <body>
@@ -13,6 +33,24 @@
       <li><a href="/">Home</a></li>
       <li><a href="/about">About</a></li>
       <li><a href="/resources">Patient Resources</a></li>
+      <!--
+        Signed-in navigation adapted from the CSE 340 header.
+        https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/partials/header.ejs
+      -->
+      <% if (user) { %>
+        <li><a href="/dashboard">My account</a></li>
+        <% if (user.role === 'admin') { %>
+          <li><a href="/admin/intake">New intake</a></li>
+        <% } %>
+        <li>
+          <form method="post" action="/logout">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit">Log out</button>
+          </form>
+        </li>
+      <% } else { %>
+        <li><a href="/login">Log in</a></li>
+      <% } %>
     </ul>
   </nav>
 </header>

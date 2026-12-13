@@ -1,4 +1,4 @@
--- Account access is independent of the patient's treatment status.
+-- Closing an episode doesn't disable the account.
 CREATE TABLE IF NOT EXISTS accounts (
     account_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     first_name TEXT NOT NULL CHECK (btrim(first_name) <> ''),
@@ -11,8 +11,16 @@ CREATE TABLE IF NOT EXISTS accounts (
 
 CREATE UNIQUE INDEX IF NOT EXISTS accounts_email_unique ON accounts (lower(btrim(email)));
 
--- Share the account ID so a patient has one profile across all episodes.
--- The fixed role in each foreign key prevents linking the wrong account type.
+-- Accounts can exist before password setup.
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS password_hash TEXT;
+
+-- Store only the hash to protect unused codes.
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS setup_code_hash TEXT UNIQUE;
+-- Codes can expire during the day.
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS setup_expires_at TIMESTAMPTZ;
+
+-- One patient profile covers all episodes.
+-- Profile and account roles must match.
 CREATE TABLE IF NOT EXISTS patients (
     patient_id INTEGER PRIMARY KEY,
     account_role TEXT GENERATED ALWAYS AS ('patient'::TEXT) STORED,
@@ -38,8 +46,7 @@ CREATE TABLE IF NOT EXISTS care_episodes (
 
 CREATE INDEX IF NOT EXISTS care_episodes_patient_idx ON care_episodes (patient_id);
 
--- The episode identifies the patient. A second patient_id on the request
--- could disagree with the episode owner. Preserve episodes with intake history.
+-- The episode identifies the patient. Keep episodes with intake records.
 CREATE TABLE IF NOT EXISTS intake_requests (
     intake_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     episode_id INTEGER NOT NULL REFERENCES care_episodes (episode_id) ON DELETE RESTRICT,
