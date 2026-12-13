@@ -116,8 +116,6 @@ To show a demo account below the [login form](https://cse340-mobility-ehr.onrend
 
 These variables only control what the page displays. For example, if you change `DEMO_PT_PASSWORD`, visitors see the new value, but Sam’s password stays the same. At login, bcrypt checks the password the visitor enters against Sam’s saved password hash in PostgreSQL.
 
-**Anyone who sees Dani’s password can use the admin dashboard.** Leave a variable blank to hide that login. Hiding it leaves the account and its password unchanged.
-
 ### Redeploy from GitHub
 
 Save any changes to the environment settings. To deploy from GitHub manually, select **Manual Deploy → Deploy latest commit**. Once the latest commit from `main` is **Live**, check both guides and sign in with each demo role.
