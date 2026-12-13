@@ -1,14 +1,7 @@
-<%#
-  Database plan for admin intake
-
-  1. Find or create the patient and use patient_id to link the intake
-     to the correct patient account.
-  2. Save the required visit type and the reason for visit, if provided.
-  3. Create an episode or verify that the selected open episode belongs
-     to this patient before linking the intake to it.
-  4. Store the evaluating therapist on the episode. A new episode can
-     remain unassigned and appear in the admin's Unassigned queue.
-%>
+<!--
+  Verify the open episode belongs to this patient.
+  Staff can assign the evaluating therapist later.
+-->
 
 <%- include('../../partials/header') %>
 

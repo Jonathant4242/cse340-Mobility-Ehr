@@ -1,0 +1,19 @@
+<%- include('partials/header') %>
+
+<!--
+  Signed-in account details adapted from the CSE 340 dashboard.
+  https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/dashboard.ejs
+-->
+<main class="account">
+  <h1>Welcome, <%= user.first_name %></h1>
+  <p>You’re signed in as <strong><%= user.email %></strong>.</p>
+  <% if (user.role === 'admin') { %>
+    <p>Clinic Admin</p>
+    <a href="/admin/intake">View the intake form</a>
+  <% } else { %>
+    <p><%= user.role === 'therapist' ? 'Therapist' : 'Patient' %></p>
+    <a href="/resources">Browse patient resources</a>
+  <% } %>
+</main>
+
+<%- include('partials/footer') %>

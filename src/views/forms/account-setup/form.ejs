@@ -1,44 +1,80 @@
 <%- include('../../partials/header') %>
 
-<main>
+<main class="account">
   <h1><%= title %></h1>
-  <form method="post">
-  <label for="invited-email">Invited email address</label>
-  <input
-    type="email"
-    id="invited-email"
-    placeholder="Your invited email will appear here"
-    readonly
-  >
-    <div>
-      <label for="password">Password</label>
-      <input
-        type="password"
-        id="password"
-        name="password"
-        autocomplete="new-password"
-        minlength="8"
-        pattern="(?=.*[0-9])(?=.*[!@#$%^&*]).*"
-        aria-describedby="password-help"
-        required
-      >
-      <p id="password-help">
-        Use at least 8 characters, including a number and one of these symbols: ! @ # $ % ^ &amp; *
-      </p>
-    </div>
+  <% if (error) { %>
+    <p role="alert"><%= error %></p>
+  <% } %>
 
-    <div>
-      <label for="passwordConfirm">Confirm password</label>
-      <input
-        type="password"
-        id="passwordConfirm"
-        name="passwordConfirm"
-        autocomplete="new-password"
-        required
-      >
-    </div>
-    <button type="submit" disabled>Set up account</button>
-  </form>
+  <% if (!invitation) { %>
+    <p>Enter the one-time code from your clinic invitation.</p>
+    <form method="post" action="/account-setup/verify">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div>
+        <label for="code">Setup code</label>
+        <input
+          type="text"
+          id="code"
+          name="code"
+          autocomplete="one-time-code"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+        >
+      </div>
+      <button type="submit">Continue</button>
+    </form>
+    <p>Already have a password? <a href="/login">Log in</a></p>
+  <% } else { %>
+    <!--
+      Password fields adapted from the CSE 340 registration form.
+      https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/forms/registration/form.ejs
+    -->
+    <form method="post" action="/account-setup">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="code" value="<%= invitation.code %>">
+      <div>
+        <label for="invited-email">Invited email address</label>
+        <input
+          type="email"
+          id="invited-email"
+          value="<%= invitation.email %>"
+          autocomplete="username"
+          readonly
+        >
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          autocomplete="new-password"
+          minlength="8"
+          pattern="(?=.*[0-9])(?=.*[!@#$%^&*]).*"
+          aria-describedby="password-help"
+          required
+        >
+        <p id="password-help">
+          Use at least 8 characters, including a number and one of these symbols
+          <strong>! @ # $ % ^ &amp; *</strong>. The limit is 72 bytes.
+        </p>
+      </div>
+
+      <div>
+        <label for="passwordConfirm">Confirm password</label>
+        <input
+          type="password"
+          id="passwordConfirm"
+          name="passwordConfirm"
+          autocomplete="new-password"
+          required
+        >
+      </div>
+      <button type="submit">Set password</button>
+    </form>
+    <p><a href="/account-setup">Use a different invitation</a></p>
+  <% } %>
 </main>
 
 <%- include('../../partials/footer') %>
