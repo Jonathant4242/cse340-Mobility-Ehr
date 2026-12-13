@@ -3,7 +3,7 @@
   const patientWroteMessage = isPatient && request.submitted_by === user.account_id;
   const assignedTherapist = isTherapist && request.assigned_to === user.account_id;
   const canChange = request.status !== 'Completed' && !request.response;
-  const canRespond = canChange && request.status === 'Assigned' && (isAdmin || assignedTherapist);
+  const canRespond = canChange && staffReady && request.status === 'Assigned' && (isAdmin || assignedTherapist);
 %>
 <article class="request">
   <header>
@@ -31,6 +31,10 @@
     </div>
   <% } %>
 
+  <% if (isPatient) { %>
+    <a href="<%= action %>/status">Status history</a>
+  <% } %>
+
   <% if (canChange && patientWroteMessage) { %>
     <details>
       <summary><%= request.message ? 'Edit or remove message' : 'Add a message' %></summary>
@@ -50,6 +54,9 @@
   <% } %>
 
   <% if (isAdmin && canChange) { %>
+    <% if (request.needsReassignment) { %>
+      <p class="flagged">This staff member is unavailable. Please reassign the request.</p>
+    <% } %>
     <form method="post" action="<%= action %>/assign" class="assignment">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label>Assign to

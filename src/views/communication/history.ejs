@@ -5,9 +5,13 @@
   <ol class="request-history">
     <% history.forEach(entry => { %>
       <li>
-        <strong><%= entry.status %></strong> by <%= entry.changed_by_name %>
-        <% if (entry.assigned_name) { %>
-          <div>Assigned to <%= entry.assigned_name %></div>
+        <% if (user.role === 'admin') { %>
+          <strong><%= entry.status %></strong> by <%= entry.changed_by_name %>
+          <% if (entry.assigned_name) { %>
+            <div>Assigned to <%= entry.assigned_name %></div>
+          <% } %>
+        <% } else { %>
+          <strong><%= entry.status %></strong>
         <% } %>
         <time datetime="<%= entry.changed_at %>"><%= entry.changed_at %></time>
       </li>

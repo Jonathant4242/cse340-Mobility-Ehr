@@ -1,12 +1,8 @@
-<!--
-  Verify the open episode belongs to this patient.
-  Staff can assign the evaluating therapist later.
--->
-
 <%- include('../../partials/header') %>
 
 <main>
   <h1><%= title %></h1>
+  <p>This is a preview. The form does not save intake requests.</p>
 
   <form method="post" class="intake-form">
     <fieldset>
@@ -18,7 +14,7 @@
       <button type="button" disabled>Create patient</button>
     </fieldset>
 
-        <div>
+    <div>
       <label for="visit-type">Visit type (required)</label>
       <select id="visit-type" name="visitType" required>
         <option value="">Choose a visit type</option>
@@ -31,8 +27,6 @@
       <label for="reason-for-visit">Reason for visit (optional)</label>
       <textarea id="reason-for-visit" name="reasonForVisit" rows="3"></textarea>
     </div>
-
-
 
     <div>
       <label for="episode-action">New or existing episode?</label>

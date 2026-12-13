@@ -1,0 +1,110 @@
+<%- include('../partials/header') %>
+
+<main class="account dashboard">
+  <%- include('heading') %>
+  <% if (invitation) { %>
+    <div class="invitation" role="status">
+      <strong>Setup code for <%= invitation.email %></strong>
+      <code><%= invitation.code %></code>
+      Share this code privately. It replaces any earlier code and expires in 24 hours.
+      The recipient can enter it under Log in → Set up your account.
+    </div>
+  <% } %>
+
+  <div class="request-board">
+    <!--
+      Account fields adapted from CSE 340, User Registration.
+      https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/forms/registration/form.ejs
+    -->
+    <section class="new-request">
+      <h2>New account</h2>
+      <form method="post" action="/admin/accounts">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label>First name
+          <input name="firstName" value="<%= form.firstName %>" required>
+        </label>
+        <label>Last name
+          <input name="lastName" value="<%= form.lastName %>" required>
+        </label>
+        <label>Email address
+          <input type="email" name="email" maxlength="254" value="<%= form.email %>" required>
+        </label>
+        <label>Role
+          <select name="role" required>
+            <option value="">Choose a role</option>
+            <% roles.forEach(role => { %>
+              <option value="<%= role %>" <%= form.role === role ? 'selected' : '' %>><%= role %></option>
+            <% }); %>
+          </select>
+        </label>
+        <button type="submit">Create account</button>
+      </form>
+      <p>Staff can receive assignments once they set a password.</p>
+    </section>
+
+    <!--
+      Account list adapted from CSE 340, User Registration.
+      https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/forms/registration/list.ejs
+    -->
+    <section>
+      <h2>Clinic accounts (<%= accounts.length %>)</h2>
+      <p>Archiving turns off sign-in and preserves history. Reassign unanswered requests on the dashboard.</p>
+      <% accounts.forEach(account => { %>
+        <% const action = '/admin/accounts/' + account.account_id; %>
+        <% const needsSetup = account.is_active && !account.has_password; %>
+        <article class="request">
+          <header>
+            <h3><%= account.first_name %> <%= account.last_name %></h3>
+            <span class="request-status"><%= account.is_active ? 'Active' : 'Archived' %></span>
+          </header>
+          <p><%= account.email %> · <%= account.role %></p>
+          <% if (account.account_id === user.account_id) { %>
+            <p class="request-meta">Your account</p>
+          <% } else { %>
+            <% if (needsSetup) { %>
+              <p class="request-meta">Waiting for password setup</p>
+            <% } %>
+            <div class="request-actions">
+              <% if (needsSetup) { %>
+                <form method="post" action="<%= action %>/invite">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit">Issue setup code</button>
+                </form>
+              <% } %>
+              <form method="post" action="<%= action %>/status">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="secondary" type="submit" name="action" value="<%= account.is_active ? 'archive' : 'reactivate' %>">
+                  <%= account.is_active ? 'Archive' : 'Reactivate' %>
+                </button>
+              </form>
+            </div>
+            <% if (account.is_active && account.has_history) { %>
+              <p class="request-meta">Linked records keep this role in place.</p>
+            <% } else if (account.is_active) { %>
+              <details>
+                <summary>Change role</summary>
+                <form class="assignment" method="post" action="<%= action %>/role">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="originalRole" value="<%= account.role %>">
+                  <label>New role
+                    <select name="role" required>
+                      <option value="">Choose a role</option>
+                      <% roles.forEach(role => { %>
+                        <% if (role !== account.role) { %>
+                          <option value="<%= role %>"><%= role %></option>
+                        <% } %>
+                      <% }); %>
+                    </select>
+                  </label>
+                  <button type="submit">Save role</button>
+                </form>
+              </details>
+            <% } %>
+          <% } %>
+        </article>
+      <% }); %>
+    </section>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

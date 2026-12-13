@@ -1,29 +1,20 @@
-/*
- * Mobility EHR database plan
- *
- * Each patient should have one profile, even if they return to the clinic
- * for a different concern. Each episode of care belongs to that profile
- * and keeps its own intake requests, therapists, notes, and status history.
- *
- * The front desk should be able to record an intake before an evaluating
- * therapist is assigned. Staff need to see which requests are still unassigned
- * and find the patient's full history when they return.
- *
- * Therapists document care and review proposed updates. Patients manage
- * their own home-program logs and symptom journals. Each entry should
- * identify who wrote it and which episode it belongs to.
- *
- * Patient education guides are shared across the clinic. Each guide has
- * a unique slug so admins can update its content while keeping the same URL.
- */
+-- Mobility EHR database plan
+-- Keep one patient profile across episodes, with separate intake and care history.
+-- Let the front desk record an intake before assigning a therapist.
+-- Link future care notes, home logs and symptom journals to their author and episode.
 
-
+-- The clinic shares these guides. Each slug keeps the public link stable after edits.
 CREATE TABLE IF NOT EXISTS patient_resources (
     slug VARCHAR(250) PRIMARY KEY,
     title VARCHAR(200) NOT NULL,
     description TEXT NOT NULL
 );
 
+-- An old form must not delete a new guide that reuses the same link.
+ALTER TABLE patient_resources
+    ADD COLUMN IF NOT EXISTS guide_version INTEGER GENERATED ALWAYS AS IDENTITY;
+
+-- Keep the clinic's edits when this file runs again.
 INSERT INTO patient_resources (slug, title, description)
 VALUES
     (

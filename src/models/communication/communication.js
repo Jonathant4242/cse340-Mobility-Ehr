@@ -1,18 +1,23 @@
-import db from '../db.js';
+import db, { inTransaction } from '../db.js';
+import { lockAccounts, lockManagedAccount, withActiveAdmin } from '../accounts/management.js';
+
+// Staff need a working login before they can receive requests.
+const eligibleStaff = `a.is_active AND a.password_hash IS NOT NULL AND (
+  a.role = 'admin' OR (a.role = 'therapist' AND EXISTS (
+    SELECT 1 FROM therapists t WHERE t.therapist_id = a.account_id
+  ))
+)`;
+const eligibleStaffIds = `SELECT a.account_id FROM accounts a WHERE ${eligibleStaff}`;
 
 export const getRequestOptions = async (user) => {
   const { rows } = await db.query(
     `SELECT a.account_id, a.first_name || ' ' || a.last_name AS name, a.role
      FROM accounts a
      LEFT JOIN patients p ON p.patient_id = a.account_id
-     LEFT JOIN therapists t ON t.therapist_id = a.account_id
-     WHERE a.is_active AND (
-       t.therapist_id IS NOT NULL
-       OR ($1 IN ('admin', 'therapist') AND p.patient_id IS NOT NULL)
-       OR ($1 = 'admin' AND a.role = 'admin')
-     )
+     WHERE (a.is_active AND p.patient_id IS NOT NULL AND $2 IN (${eligibleStaffIds}))
+        OR (${eligibleStaff} AND (a.role = 'therapist' OR $1 = 'admin'))
      ORDER BY a.last_name, a.first_name, a.account_id`,
-    [user.role]
+    [user.role, user.account_id]
   );
 
   return {
@@ -47,7 +52,7 @@ export const getRequests = async (user) => {
     [user.role, user.account_id]
   );
 
-  // Keep admin flags private in both the dashboard and the JSON response.
+  // Only admins can see flags, including in the JSON response.
   if (user.role !== 'admin') {
     for (const request of rows) delete request.is_flagged;
   }
@@ -69,81 +74,105 @@ export const getRequestHistory = async (requestId) => {
   return rows;
 };
 
-// Save each status change with its history so the two tables agree.
-const saveWithHistory = async (changedBy, sql, values) => {
-  const client = await db.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await client.query(sql, values);
-    const request = result.rows[0];
-    if (!request) {
-      await client.query('ROLLBACK');
-      return null;
-    }
+// Patients see status changes without staff names.
+export const getCallbackHistory = async (requestId, patientId) => {
+  const { rows } = await db.query(
+    `SELECT h.status, h.changed_at::text AS changed_at
+     FROM request_status_history h
+     JOIN communication_requests r ON r.request_id = h.request_id
+     WHERE r.request_id = $1 AND r.patient_id = $2 AND r.request_type = 'Callback'
+     ORDER BY h.history_id`,
+    [requestId, patientId]
+  );
+  return rows;
+};
 
-    await client.query(
-      `INSERT INTO request_status_history (request_id, status, changed_by, assigned_to)
-       VALUES ($1, $2, $3, $4)`,
-      [request.request_id, request.status, changedBy, request.assigned_to]
-    );
-    await client.query('COMMIT');
-    return request;
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
-    client.release();
-  }
+// Save each status change and its history together so they stay in sync.
+const saveWithHistory = async (client, changedBy, sql, values) => {
+  const { rows } = await client.query(sql, values);
+  const request = rows[0];
+  if (!request) return null;
+
+  await client.query(
+    `INSERT INTO request_status_history (request_id, status, changed_by, assigned_to)
+     VALUES ($1, $2, $3, $4)`,
+    [request.request_id, request.status, changedBy, request.assigned_to]
+  );
+  return request;
+};
+
+// An admin may have changed the user's access while the form was open.
+const lockRequestAccounts = async (client, user, patientId = null, preferredTherapistId = null) => {
+  const accounts = await lockAccounts(client, user.account_id, patientId, preferredTherapistId);
+  const actor = accounts.find(account => account.account_id === user.account_id);
+  return actor?.is_active && actor.role === user.role;
 };
 
 export const createRequest = (user, { patientId, requestType, preferredTherapistId, message }) => {
-  return saveWithHistory(
-    user.account_id,
-    `INSERT INTO communication_requests
-       (patient_id, submitted_by, request_type, preferred_therapist_id, message)
-     SELECT p.patient_id, $2, $3, $4, $5
-     FROM patients p
-     JOIN accounts a ON a.account_id = p.patient_id
-     WHERE p.patient_id = $1 AND a.is_active
-       AND ($4::integer IS NULL OR EXISTS (
-         SELECT 1 FROM therapists t
-         JOIN accounts staff ON staff.account_id = t.therapist_id
-         WHERE t.therapist_id = $4 AND staff.is_active
-       ))
-     RETURNING request_id, status, assigned_to`,
-    [patientId, user.account_id, requestType, preferredTherapistId, message]
-  );
+  return inTransaction(async client => {
+    const canSubmit = await lockRequestAccounts(client, user, patientId, preferredTherapistId);
+    if (!canSubmit) return null;
+
+    return saveWithHistory(
+      client,
+      user.account_id,
+      `INSERT INTO communication_requests
+         (patient_id, submitted_by, request_type, preferred_therapist_id, message)
+       SELECT p.patient_id, $2, $3, $4, $5
+       FROM patients p
+       JOIN accounts patient ON patient.account_id = p.patient_id
+       WHERE p.patient_id = $1 AND patient.is_active
+         AND (($2 = p.patient_id AND $3 = 'Callback') OR EXISTS (
+           SELECT 1 FROM accounts a
+           WHERE a.account_id = $2 AND ${eligibleStaff}
+             AND (a.role = 'admin' OR $3 = 'Follow-up')
+         ))
+         AND ($4::integer IS NULL OR EXISTS (
+           SELECT 1 FROM accounts a
+           WHERE a.account_id = $4 AND a.role = 'therapist' AND ${eligibleStaff}
+         ))
+       RETURNING request_id, status, assigned_to`,
+      [patientId, user.account_id, requestType, preferredTherapistId, message]
+    );
+  });
 };
 
-// A reply locks both the original question and the assignment.
 export const assignRequest = (user, requestId, assignedTo) => {
-  return saveWithHistory(
-    user.account_id,
-    `UPDATE communication_requests
-     SET assigned_to = $2, status = 'Assigned'
-     WHERE request_id = $1 AND status IN ('Submitted', 'Assigned')
-       AND response IS NULL
-       AND assigned_to IS DISTINCT FROM $2
-       AND EXISTS (
-         SELECT 1 FROM accounts a
-         LEFT JOIN therapists t ON t.therapist_id = a.account_id
-         WHERE a.account_id = $2 AND a.is_active
-           AND (a.role = 'admin' OR (a.role = 'therapist' AND t.therapist_id IS NOT NULL))
-       )
-     RETURNING request_id, status, assigned_to`,
-    [requestId, assignedTo]
-  );
+  return inTransaction(async client => {
+    const account = await lockManagedAccount(client, user.account_id, assignedTo);
+    if (!account) return null;
+
+    // The assignee's role may have changed while we waited for the lock.
+    return saveWithHistory(
+      client,
+      user.account_id,
+      `UPDATE communication_requests
+       SET assigned_to = $2, status = 'Assigned'
+       WHERE request_id = $1 AND status IN ('Submitted', 'Assigned')
+         AND response IS NULL
+         AND assigned_to IS DISTINCT FROM $2
+         AND $2 IN (${eligibleStaffIds})
+       RETURNING request_id, status, assigned_to`,
+      [requestId, assignedTo]
+    );
+  });
 };
 
 export const completeRequest = (user, requestId) => {
-  return saveWithHistory(
-    user.account_id,
-    `UPDATE communication_requests
-     SET status = 'Completed'
-     WHERE request_id = $1 AND status = 'Assigned' AND response IS NOT NULL
-     RETURNING request_id, status, assigned_to`,
-    [requestId]
-  );
+  return inTransaction(async client => {
+    const canComplete = user.role === 'admin' && await lockRequestAccounts(client, user);
+    if (!canComplete) return null;
+
+    return saveWithHistory(
+      client,
+      user.account_id,
+      `UPDATE communication_requests
+       SET status = 'Completed'
+       WHERE request_id = $1 AND status = 'Assigned' AND response IS NOT NULL
+       RETURNING request_id, status, assigned_to`,
+      [requestId]
+    );
+  });
 };
 
 // Patients can edit only the callbacks they wrote.
@@ -160,22 +189,29 @@ export const updateMessage = async (user, requestId, message) => {
 };
 
 // Save the reply only if staff saw the current message.
-export const addResponse = async (user, requestId, response, messageVersion) => {
-  const result = await db.query(
-    `UPDATE communication_requests SET response = $2, responded_by = $3
-     WHERE request_id = $1 AND status = 'Assigned' AND response IS NULL
-       AND message_version = $5
-       AND ($4 = 'admin' OR ($4 = 'therapist' AND assigned_to = $3))`,
-    [requestId, response, user.account_id, user.role, messageVersion]
-  );
-  return result.rowCount === 1;
+export const addResponse = (user, requestId, response, messageVersion) => {
+  return inTransaction(async client => {
+    const canReply = await lockRequestAccounts(client, user);
+    if (!canReply) return false;
+
+    const result = await client.query(
+      `UPDATE communication_requests SET response = $2, responded_by = $3
+       WHERE request_id = $1 AND status = 'Assigned' AND response IS NULL
+         AND message_version = $5
+         AND ($4 = 'admin' OR assigned_to = $3)
+         AND $3 IN (${eligibleStaffIds})`,
+      [requestId, response, user.account_id, user.role, messageVersion]
+    );
+    return result.rowCount === 1;
+  });
 };
 
-export const flagMessage = async (requestId, isFlagged) => {
-  const result = await db.query(
-    `UPDATE communication_requests SET is_flagged = $2
-     WHERE request_id = $1`,
-    [requestId, isFlagged]
-  );
-  return result.rowCount === 1;
+export const flagMessage = (adminId, requestId, isFlagged) => {
+  return withActiveAdmin(adminId, async client => {
+    const result = await client.query(
+      'UPDATE communication_requests SET is_flagged = $2 WHERE request_id = $1',
+      [requestId, isFlagged]
+    );
+    return result.rowCount === 1;
+  });
 };

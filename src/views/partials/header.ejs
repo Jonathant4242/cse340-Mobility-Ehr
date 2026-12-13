@@ -34,13 +34,13 @@
       <li><a href="/about">About</a></li>
       <li><a href="/resources">Patient Resources</a></li>
       <!--
-        Signed-in navigation adapted from the CSE 340 header.
+        Navigation adapted from CSE 340, Building a Login System with Session Management.
         https://github.com/Jonathant4242/cse340-practice-Trok-2027/blob/main/src/views/partials/header.ejs
       -->
       <% if (user) { %>
         <li><a href="/dashboard">My account</a></li>
         <% if (user.role === 'admin') { %>
-          <li><a href="/admin/intake">New intake</a></li>
+          <li><a href="/admin/intake">Intake preview</a></li>
         <% } %>
         <li>
           <form method="post" action="/logout">

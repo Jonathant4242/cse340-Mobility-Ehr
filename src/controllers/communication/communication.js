@@ -1,19 +1,11 @@
 import * as communication from '../../models/communication/communication.js';
+import { getActiveCounts } from '../../models/accounts/management.js';
 import { httpError } from '../../middleware/global.js';
-
-const MAX_POSTGRES_INTEGER = 2147483647;
-
-const readPositiveInteger = (value) => {
-  const number = Number(value);
-  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || number > MAX_POSTGRES_INTEGER) {
-    throw httpError(400, 'Invalid ID or message version');
-  }
-  return number;
-};
+import { cleanText, readPositiveInteger } from '../forms/fields.js';
 
 const readText = (value) => {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (!text || text.includes('\0')) {
+  const text = cleanText(value);
+  if (!text) {
     throw httpError(400, 'Enter a message or response');
   }
   return text;
@@ -37,15 +29,30 @@ export const dashboardPage = async (req, res) => {
   const { user } = res.locals;
   const requests = await communication.getRequests(user);
   const people = await communication.getRequestOptions(user);
+  const staffIds = people.staff.map(person => person.account_id);
+  const isAdmin = user.role === 'admin';
+  const openRequests = requests.filter(request => request.status !== 'Completed');
+  const counts = isAdmin ? await getActiveCounts() : null;
+
+  if (isAdmin) {
+    counts.unassigned = openRequests.filter(request => request.status === 'Submitted').length;
+    for (const request of openRequests) {
+      request.needsReassignment = request.status === 'Assigned' && !request.response &&
+        !staffIds.includes(request.assigned_to);
+    }
+  }
+
   const requestNotice = req.session.requestNotice;
   delete req.session.requestNotice;
 
   res.render('dashboard', {
     title: 'My account',
-    isAdmin: user.role === 'admin',
+    isAdmin,
+    counts,
+    staffReady: staffIds.includes(user.account_id),
     isPatient: user.role === 'patient',
     isTherapist: user.role === 'therapist',
-    openRequests: requests.filter(request => request.status !== 'Completed'),
+    openRequests,
     completedRequests: requests.filter(request => request.status === 'Completed'),
     people,
     requestNotice,
@@ -65,6 +72,16 @@ export const requestHistory = async (req, res) => {
     return res.render('communication/history', { title: `Request #${requestId} history`, history });
   }
   res.json(history);
+};
+
+export const callbackHistory = async (req, res) => {
+  const { user } = res.locals;
+  if (user.role !== 'patient') throw httpError(403, 'Patient access required');
+
+  const requestId = readPositiveInteger(req.params.requestId);
+  const history = await communication.getCallbackHistory(requestId, user.account_id);
+  if (!history.length) throw httpError(404, 'Callback not found');
+  res.render('communication/history', { title: `Callback #${requestId} status history`, history });
 };
 
 // Form handling adapted from CSE 340, Building Your First Form: Contact Us.
@@ -142,6 +159,7 @@ export const flagMessage = async (req, res) => {
   if (!['true', 'false'].includes(value)) throw httpError(400, 'Invalid flag');
 
   const isFlagged = value === 'true';
-  const saved = await communication.flagMessage(requestId, isFlagged);
+  const saved = await communication.flagMessage(res.locals.user.account_id, requestId, isFlagged);
+  if (saved === null) throw httpError(403, 'Admin access required');
   finishUpdate(req, res, saved, isFlagged ? 'Message flagged.' : 'Flag removed.');
 };
